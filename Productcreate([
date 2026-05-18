@@ -1,0 +1,41 @@
+[90m= [39m[34;4mIlluminate\Database\Eloquent\Collection[39;24m {#1447
+    [34mall[39m: [
+      [34;4mApp\Models\Product[39;24m {#6327
+        [34mid[39m: [35m1[39m,
+        [34mname[39m: "[32mTest Product[39m",
+        [34mprice[39m: [33m19.99[39m,
+        [34mdescription[39m: "[32mThis is a test product.[39m",
+        [34mavail_quantity[39m: [35m100[39m,
+        [34mcreated_at[39m: "[32m2026-05-18 10:10:43[39m",
+        [34mupdated_at[39m: "[32m2026-05-18 10:10:43[39m",
+      },
+      [34;4mApp\Models\Product[39;24m {#6328
+        [34mid[39m: [35m2[39m,
+        [34mname[39m: "[32miPhone 15 Pro (Limited Edition)[39m",
+        [34mprice[39m: [33m4999.99[39m,
+        [34mdescription[39m: "[32mمنتج نادر — قطعة واحدة فقط[39m",
+        [34mavail_quantity[39m: [35m1[39m,
+        [34mcreated_at[39m: "[32m2026-05-18 10:11:50[39m",
+        [34mupdated_at[39m: "[32m2026-05-18 10:11:50[39m",
+      },
+      [34;4mApp\Models\Product[39;24m {#6329
+        [34mid[39m: [35m3[39m,
+        [34mname[39m: "[32mSamsung Galaxy S24[39m",
+        [34mprice[39m: [33m3499.99[39m,
+        [34mdescription[39m: "[32mمنتج متوفر[39m",
+        [34mavail_quantity[39m: [35m1000[39m,
+        [34mcreated_at[39m: "[32m2026-05-18 10:11:50[39m",
+        [34mupdated_at[39m: "[32m2026-05-18 10:11:50[39m",
+      },
+      [34;4mApp\Models\Product[39;24m {#6330
+        [34mid[39m: [35m4[39m,
+        [34mname[39m: "[32mLaptop Dell XPS 15[39m",
+        [34mprice[39m: [33m8999.99[39m,
+        [34mdescription[39m: "[32mلاختبار معالجة الدفعات[39m",
+        [34mavail_quantity[39m: [35m500[39m,
+        [34mcreated_at[39m: "[32m2026-05-18 10:11:50[39m",
+        [34mupdated_at[39m: "[32m2026-05-18 10:11:50[39m",
+      },
+    ],
+  }
+

@@ -1,0 +1,13 @@
+<?php
+
+return [
+    'otp_sent' => 'Verification code has been sent to your email.',
+    'invalid_otp' => 'The verification code is incorrect or expired.',
+    'email_verified' => 'Your email has been successfully verified.',
+    'invalid_credentials' => 'Invalid email or password.',
+    'email_not_verified' => 'Please verify your email first.',
+    'login_success' => 'Logged in successfully.',
+    'email_verification' => 'Email Verification',
+    'your_otp_code_is' => 'Your verification code is:',
+    'otp_expiration_notice' => 'This code will expire after 10 minutes.',
+];

@@ -1,0 +1,10 @@
+[90m= [39m[34;4mApp\Models\Product[39;24m {#5347
+    [34mname[39m: "[32mLaptop Dell XPS 15[39m",
+    [34mdescription[39m: "[32mلاختبار معالجة الدفعات[39m",
+    [34mprice[39m: [33m8999.99[39m,
+    [34mavail_quantity[39m: [35m500[39m,
+    [34mupdated_at[39m: "[32m2026-05-18 10:11:50[39m",
+    [34mcreated_at[39m: "[32m2026-05-18 10:11:50[39m",
+    [34mid[39m: [35m4[39m,
+  }
+
