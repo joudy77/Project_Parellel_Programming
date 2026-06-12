@@ -11,17 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('notifications', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->boolean('is_read')->default(false);
-            $table->string('title')->default('auto');
-            $table->string('content')->default('auto');
-            $table->string('response')->nullable();
-            $table->date('date')->nullable();
-            $table->integer('doctor_id')->nullable();
-            $table->timestamps();
-        });
+        // Schema::create('notifications', function (Blueprint $table) {
+        //     $table->id();
+        //     $table->foreignId('user_id')->constrained()->onDelete('cascade');
+        //     $table->boolean('is_read')->default(false);
+        //     $table->string('title')->default('auto');
+        //     $table->string('content')->default('auto');
+        //     $table->string('response')->nullable();
+        //     $table->date('date')->nullable();
+        //     $table->integer('doctor_id')->nullable();
+        //     $table->timestamps();
+        // });
     }
 
     /**

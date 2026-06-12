@@ -11,13 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('deletion_logs', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('user_id'); 
-            $table->string('role');
-        $table->integer('delete_count'); 
-            $table->timestamps();
-        });
+        // Schema::create('deletion_logs', function (Blueprint $table) {
+        //     $table->id();
+        //     $table->unsignedBigInteger('user_id'); 
+        //     $table->string('role');
+        // $table->integer('delete_count'); 
+        //     $table->timestamps();
+        // });
     }
 
     /**

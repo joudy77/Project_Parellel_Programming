@@ -11,14 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('transactions', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->enum('type', ['deposit', 'withdraw', 'refund']);
-            $table->decimal('amount', 12, 2);
-            $table->string('description')->nullable();
-            $table->timestamps();
-        });
+        // Schema::create('transactions', function (Blueprint $table) {
+        //     $table->id();
+        //     $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+        //     $table->enum('type', ['deposit', 'withdraw', 'refund']);
+        //     $table->decimal('amount', 12, 2);
+        //     $table->string('description')->nullable();
+        //     $table->timestamps();
+        // });
     }
 
     /**
