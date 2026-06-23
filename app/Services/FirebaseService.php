@@ -13,7 +13,7 @@ class FirebaseService
     public function __construct()
     {
         $factory = (new Factory)->withServiceAccount(
-            storage_path('app/firebase/firebase_credentials.json') // مسار ملف JSON
+            storage_path('app/firebase/firebase_credentials.json')
         );
 
         $this->messaging = $factory->createMessaging();
@@ -21,12 +21,6 @@ class FirebaseService
 
     public function sendNotification($deviceToken, $title, $body, $data = [])
     {
-        //$notification = Notification::create($title, $body);
 
-        //$message = CloudMessage::withTarget('token', $deviceToken)
-          //  ->withNotification($notification)
-            //->withData($data);
-
-        //return $this->messaging->send($message);
     }
 }

@@ -14,7 +14,6 @@ class Product extends Model
         'version',
     ];
 
-    // علاقة مطلوبة لـ getTopProducts في ProductCacheService
     public function orderItems()
     {
         return $this->hasMany(OrderItem::class);

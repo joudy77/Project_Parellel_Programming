@@ -7,42 +7,14 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
-/**
- * InventoryService
- * المتطلب 7: Distributed Locking عبر Redis
- * ============================================
- * الفرق الجوهري عن Database Lock:
- *
- * Database Lock (lockForUpdate):
- *   - يقفل صف واحد في DB
- *   - يعمل فقط داخل نفس الـ DB connection
- *
- * Redis Distributed Lock (Cache::lock):
- *   - يقفل العملية على مستوى التطبيق كله
- *   - يعمل حتى مع أكثر من سيرفر (Distributed System)
- *   - أسرع لأنه في الذاكرة مو على القرص
- *   - مناسب للمتطلب 5 (Load Distribution)
- */
+
 class InventoryService
 {
-    // مدة القفل بالثواني - بعدها يُفك تلقائياً
+
     const LOCK_TTL_SECONDS = 10;
 
-    // ======================================================
-    // Optimistic Locking مع Redis Distributed Lock
-    // ======================================================
 
-    /**
-     * reduceStockOptimistic
-     *
-     * يجمع بين:
-     * 1. Redis Distributed Lock → يمنع الدخول المتزامن
-     * 2. Version Check → يتحقق إن البيانات لم تتغير
-     * 3. Retry Logic → يعيد المحاولة عند التعارض
-     *
-     * نقطة المزامنة: Cache::lock يضمن أن عملية واحدة فقط
-     * تعدّل مخزون نفس المنتج في نفس اللحظة
-     */
+
     public function reduceStockOptimistic(int $productId, int $quantity, int $maxRetries = 3): array
     {
         $attempt = 0;
@@ -50,21 +22,17 @@ class InventoryService
         while ($attempt < $maxRetries) {
             $attempt++;
 
-            // مفتاح القفل فريد لكل منتج
             $lockKey = "inventory:lock:product:{$productId}";
 
-            // طلب Redis Distributed Lock
             $lock = Cache::lock($lockKey, self::LOCK_TTL_SECONDS);
 
             if (!$lock->get()) {
-                // فشل الحصول على القفل = منتج آخر يعدّله الآن
                 Log::warning("[Distributed Lock] فشل الحصول على القفل للمنتج #{$productId} | المحاولة: {$attempt}");
-                usleep(50000 * $attempt); // 50ms, 100ms, 150ms
+                usleep(50000 * $attempt); 
                 continue;
             }
 
             try {
-                // حصلنا على القفل - اقرأ البيانات الحالية
                 $product = Product::find($productId);
 
                 if (!$product) {
@@ -77,7 +45,6 @@ class InventoryService
 
                 $currentVersion = $product->version;
 
-                // تحديث مع التحقق من الـ version (Optimistic Check)
                 $updated = DB::table('products')
                     ->where('id', $productId)
                     ->where('version', $currentVersion)
@@ -102,7 +69,6 @@ class InventoryService
                 Log::warning("[Distributed Lock] تعارض في الـ version للمنتج #{$productId}");
 
             } finally {
-                // افك القفل دائماً حتى عند الخطأ
                 $lock->release();
             }
 
@@ -116,37 +82,21 @@ class InventoryService
         ];
     }
 
-    // ======================================================
-    // Pessimistic Locking مع Redis Distributed Lock
-    // ======================================================
 
-    /**
-     * reduceStockPessimistic
-     *
-     * يجمع بين:
-     * 1. Redis Distributed Lock → يقفل على مستوى التطبيق
-     * 2. DB::transaction → يضمن ACID
-     * 3. lockForUpdate → قفل إضافي على مستوى DB
-     *
-     * مزدوج القفل = أقوى حماية ممكنة
-     * مناسب للمنتجات عالية الطلب
-     */
     public function reduceStockPessimistic(int $productId, int $quantity): array
     {
         $lockKey = "inventory:lock:product:{$productId}";
 
-        // Redis Distributed Lock أولاً
         $lock = Cache::lock($lockKey, self::LOCK_TTL_SECONDS);
 
         if (!$lock->block(5)) {
-            // انتظر 5 ثواني للحصول على القفل
             Log::error("[Distributed Lock] timeout للمنتج #{$productId}");
             return ['success' => false, 'message' => 'النظام مشغول، حاول مجدداً', 'lock_type' => 'redis_distributed_pessimistic'];
         }
 
         try {
             return DB::transaction(function () use ($productId, $quantity) {
-                // قفل DB إضافي داخل Redis Lock
+                
                 $product = Product::lockForUpdate()->find($productId);
 
                 if (!$product) {
@@ -171,19 +121,11 @@ class InventoryService
                 ];
             });
         } finally {
-            // افك القفل دائماً
             $lock->release();
         }
     }
 
-    // ======================================================
-    // فحص القفل - للعرض التجريبي
-    // ======================================================
-
-    /**
-     * isProductLocked
-     * يُستخدم في العرض لإثبات أن القفل يعمل
-     */
+ 
     public function isProductLocked(int $productId): bool
     {
         $lockKey = "inventory:lock:product:{$productId}";
@@ -191,9 +133,9 @@ class InventoryService
 
         if ($lock->get()) {
             $lock->release();
-            return false; // القفل متاح = المنتج مو مقفول
+            return false; 
         }
 
-        return true; // القفل محجوز = المنتج مقفول حالياً
+        return true;
     }
 }

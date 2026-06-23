@@ -7,17 +7,13 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Services\CartCacheService;
 use Illuminate\Http\Request;
-
+use Illuminate\Support\Facades\Log;
 class orderItemController extends Controller
 {
     public function __construct(
         private CartCacheService $cartCacheService,
     ) {
     }
-
-    // ======================================================
-    // إضافة لSلة - مع Cache Invalidation (المتطلب 6)
-    // ======================================================
 
     public function addtoCart(OrderItemRequest $request)
     {
@@ -50,15 +46,16 @@ class orderItemController extends Controller
         $product->avail_quantity -= $quantity;
         $product->save();
 
-        // إبطال كاش السلة لأنها تغيّرت
         $this->cartCacheService->invalidateCart($user->id);
-
+        Log::info('');
+        Log::info("┌─ User #{$user->id} ── POST /api/addtoCart ────────────────────┐");
+        Log::info("│  Product: #{$product->id} ({$product->name})");
+        Log::info("│  Quantity: {$quantity} | Stock left: {$product->avail_quantity}");
+        Log::info("│  Cache: INVALIDATED (cart:user:{$user->id})");
+        Log::info("└──────────────────────────────────────────────────────────────┘");
+        Log::info('');
         return response()->json(['message' => 'تم إضافة المنتج للسلة'], 200);
     }
-
-    // ======================================================
-    // حذف من السلة - مع Cache Invalidation (المتطلب 6)
-    // ======================================================
 
     public function removeFromCart(Request $request, $id)
     {
@@ -70,15 +67,11 @@ class orderItemController extends Controller
         $product->save();
         $orderItem->delete();
 
-        // إبطال كاش السلة
         $this->cartCacheService->invalidateCart($user->id);
 
         return response()->json(['message' => 'تم الحذف من السلة'], 200);
     }
 
-    // ======================================================
-    // عرض السلة - مع Cache (المتطلب 6)
-    // ======================================================
 
     public function showCart(Request $request)
     {

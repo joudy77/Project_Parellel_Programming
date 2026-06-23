@@ -14,7 +14,6 @@ class OrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // المستخدم ما بيبعت شي — الـ controller يبني الطلب من الـ auth والـ cart
         ];
     }
 }

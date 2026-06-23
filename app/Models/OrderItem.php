@@ -17,7 +17,6 @@ class OrderItem extends Model
 
     protected $appends = ['quant_price'];
 
-    // Accessor مطلوب لأن $appends يحتاج getter
     public function getQuantPriceAttribute()
     {
         return ($this->quantity ?? 0) * ($this->price ?? 0);

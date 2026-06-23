@@ -6,9 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class NotificationRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
+
     public function authorize(): bool
     {
         return true;
@@ -26,7 +24,7 @@ class NotificationRequest extends FormRequest
             'response'=>'string',
             'doctor_id'=>'exists:users,id',
             'date'=>'requierd|date|after:today'
-            //
+       
         ];
     }
 }

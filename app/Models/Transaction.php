@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Transaction extends Model
 {
-    //
+    
     protected $fillable=['id','description','amount','type','user_id'];
     public function user()
 {

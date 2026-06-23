@@ -19,17 +19,13 @@ class orderController extends Controller
     ) {
     }
 
-    // ======================================================
-    // عرض كل الطلبات - مع Cache (المتطلب 6)
-    // ======================================================
-
     public function index(Request $request)
     {
         $startTime = microtime(true);
-
         $orders = $this->orderCacheService->getAllOrders();
-
         $duration = round((microtime(true) - $startTime) * 1000, 2);
+
+    
 
         return response()->json([
             'data' => $orders,
@@ -37,60 +33,82 @@ class orderController extends Controller
         ]);
     }
 
-    // ======================================================
-    // عرض طلب واحد - مع Cache (المتطلب 6)
-    // ======================================================
-
     public function show($id)
     {
+        $startTime = microtime(true);
         $order = $this->orderCacheService->getOrderById((int) $id);
+        $duration = round((microtime(true) - $startTime) * 1000, 2);
 
         if (!$order) {
-            return response()->json(['message' => 'الطلب غير موجود'], 404);
+            return response()->json(['message' => 'Order not found'], 404);
         }
+
 
         return response()->json(['data' => $order]);
     }
 
-    // ======================================================
-    // عرض طلبات المستخدم - مع Cache (المتطلب 6)
-    // ======================================================
-
     public function userOrders(Request $request)
     {
+        $startTime = microtime(true);
         $orders = $this->orderCacheService->getUserOrders($request->user()->id);
+        $duration = round((microtime(true) - $startTime) * 1000, 2);
 
         return response()->json(['data' => $orders]);
     }
 
-    // ======================================================
-    // إنشاء طلب - ACID + Distributed Lock + Cache Invalidation
-    // المتطلبات 7 + 8 + 6
-    // ======================================================
-
     public function store(OrderRequest $request)
     {
+        $startTime = microtime(true);
         $user = $request->user();
         $lockType = $request->query('lock', 'optimistic');
+        $useAcid = $request->query('acid', 'true') !== 'false';
 
         $cartItems = OrderItem::where('user_id', $user->id)
             ->where('status', 'in_cart')
             ->get();
 
         if ($cartItems->isEmpty()) {
-            return response()->json(['message' => 'السلة فارغة'], 400);
+            return response()->json(['message' => 'Cart is empty'], 400);
         }
 
         $lockResults = [];
 
+ 
+        Log::info('');
+        Log::info("┌─ User #{$user->id} ── POST /api/addOrder ─────────────────────┐");
+        Log::info("│  Lock: {$lockType} | ACID: " . ($useAcid ? 'ON' : 'OFF'));
         try {
-            // المتطلب 8: DB::transaction يضمن ACID
-            // إذا فشلت أي خطوة → كل شي يُرجع (Rollback)
-            $order = DB::transaction(function () use ($user, $cartItems, $lockType, &$lockResults) {
+            if ($useAcid) {
+                $order = DB::transaction(function () use ($user, $cartItems, $lockType, &$lockResults) {
 
+                    $totalPrice = $cartItems->sum(fn($item) => $item->quantity * $item->price);
+
+                    $order = Order::create([
+                        'user_id' => $user->id,
+                        'total_price' => $totalPrice,
+                        'status' => 'pending',
+                    ]);
+
+                    foreach ($cartItems as $item) {
+                        $result = $lockType === 'pessimistic'
+                            ? $this->inventoryService->reduceStockPessimistic($item->product_id, $item->quantity)
+                            : $this->inventoryService->reduceStockOptimistic($item->product_id, $item->quantity);
+
+                        $lockResults[] = ['product_id' => $item->product_id, 'result' => $result];
+
+                        if (!$result['success']) {
+                            throw new \Exception($result['message']);
+                        }
+
+                        $item->update(['order_id' => $order->id, 'status' => 'ordered']);
+                    }
+
+                    return $order;
+                });
+
+            } else {
                 $totalPrice = $cartItems->sum(fn($item) => $item->quantity * $item->price);
 
-                // الخطوة 1: إنشاء الطلب
                 $order = Order::create([
                     'user_id' => $user->id,
                     'total_price' => $totalPrice,
@@ -98,58 +116,57 @@ class orderController extends Controller
                 ]);
 
                 foreach ($cartItems as $item) {
-
-                    // الخطوة 2: تخفيض المخزون بالـ Distributed Lock (المتطلب 7)
                     $result = $lockType === 'pessimistic'
                         ? $this->inventoryService->reduceStockPessimistic($item->product_id, $item->quantity)
                         : $this->inventoryService->reduceStockOptimistic($item->product_id, $item->quantity);
 
-                    $lockResults[] = [
-                        'product_id' => $item->product_id,
-                        'result' => $result,
-                    ];
+                    $lockResults[] = ['product_id' => $item->product_id, 'result' => $result];
 
                     if (!$result['success']) {
-                        // فشل → throw = Rollback تلقائي لكل شي
-                        throw new \Exception($result['message']);
+                        Log::warning(sprintf(
+                            "[ACID] NO-ACID WARNING | Order #%d created but stock update FAILED — this is the problem ACID solves",
+                            $order->id
+                        ));
+                        break;
                     }
 
-                    // الخطوة 3: تحويل الكارت لطلب
-                    $item->update([
-                        'order_id' => $order->id,
-                        'status' => 'ordered',
-                    ]);
+                    $item->update(['order_id' => $order->id, 'status' => 'ordered']);
                 }
+            }
 
-                Log::info("[Order + ACID + Distributed Lock] #{$order->id} | Lock: {$lockType}");
-                return $order;
-            });
+            $duration = round((microtime(true) - $startTime) * 1000, 2);
 
-            // إبطال الكاش بعد النجاح (المتطلب 6)
+            Log::info("│  Order: #{$order->id} | Time: {$duration}ms | ✓ SUCCESS");
+            Log::info("│  Cache: INVALIDATED (orders:user:{$user->id})");
+            Log::info("└──────────────────────────────────────────────────────────────┘");
+            Log::info('');
             $this->orderCacheService->invalidateUserOrders($user->id);
 
             return response()->json([
-                'message' => 'تم إنشاء الطلب بنجاح',
+                'message' => 'Order created successfully',
                 'data' => $order,
                 '_meta' => [
+                    'acid' => $useAcid,
                     'lock_type' => $lockType,
                     'lock_results' => $lockResults,
+                    'response_ms' => $duration,
                 ],
             ], 201);
 
         } catch (\Exception $e) {
-            Log::error("[Order Rollback] " . $e->getMessage());
-
+            $duration = round((microtime(true) - $startTime) * 1000, 2);
+            Log::info("│  Time: {$duration}ms | ✗ ROLLBACK");
+            Log::info("│  Reason: " . $e->getMessage());
+            Log::info("└──────────────────────────────────────────────────────────────┘");
+            Log::info('');
+        
             return response()->json([
-                'message' => 'فشل الطلب - تم الـ Rollback: ' . $e->getMessage(),
+                'message' => 'Order failed - Rolled back: ' . $e->getMessage(),
                 'lock_results' => $lockResults,
+                'response_ms' => $duration,
             ], 422);
         }
     }
-
-    // ======================================================
-    // حذف طلب - مع Cache Invalidation
-    // ======================================================
 
     public function destroy(Request $request, $id)
     {

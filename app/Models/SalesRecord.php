@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class SalesRecord extends Model
 {
-    //
+    
     protected $fillable = [
         'medicine_id',
         'quantity',

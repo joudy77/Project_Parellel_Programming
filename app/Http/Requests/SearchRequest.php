@@ -6,9 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class SearchRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
+   
     public function authorize(): bool
     {
         return true;
@@ -23,7 +21,7 @@ class SearchRequest extends FormRequest
     {
         return [
             'search'=>'required|max:25|min:1'
-            //
+          
         ];
     }
 }
